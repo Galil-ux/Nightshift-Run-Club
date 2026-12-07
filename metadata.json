@@ -1,0 +1,6 @@
+{
+  "name": "Nightshift Run Club",
+  "description": "A nocturnal errand running club where members post upcoming runs with one-click RSVP rosters and track personal best times on an interactive leaderboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

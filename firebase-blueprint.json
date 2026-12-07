@@ -1,0 +1,393 @@
+{
+  "entities": {
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Private user account record containing PII such as email.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "photoURL", "createdAt", "updatedAt"]
+    },
+    "RunnerPublic": {
+      "title": "RunnerPublic",
+      "description": "Publicly visible runner profile without PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "preferredPace": {
+          "type": "string",
+          "enum": ["Easy Jog", "Tempo", "Sprint", "Cargo Bike"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "photoURL", "preferredPace", "updatedAt"]
+    },
+    "SavedRoute": {
+      "title": "SavedRoute",
+      "description": "A favorite club running route saved to the shared route library.",
+      "type": "object",
+      "properties": {
+        "creatorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "creatorPhoto": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100
+        },
+        "distanceKm": {
+          "type": "number"
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["Easy", "Moderate", "Tempo", "Hard"]
+        },
+        "startLocation": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "destination": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "creatorId",
+        "creatorName",
+        "creatorPhoto",
+        "title",
+        "distanceKm",
+        "difficulty",
+        "startLocation",
+        "destination",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ErrandRun": {
+      "title": "ErrandRun",
+      "description": "An upcoming or completed club errand run with capacity, roster count, and optional linked library route.",
+      "type": "object",
+      "properties": {
+        "creatorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "creatorPhoto": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Coffee & Bakery",
+            "Grocery & Market",
+            "Parcel & Mail",
+            "Essentials & Gear",
+            "Express Dash"
+          ]
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "meetingPoint": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "routeId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "routeTitle": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "departureAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        },
+        "distanceKm": {
+          "type": "number"
+        },
+        "maxSpots": {
+          "type": "integer"
+        },
+        "rsvpCount": {
+          "type": "integer"
+        },
+        "paceMode": {
+          "type": "string",
+          "enum": ["Easy Jog", "Tempo", "Sprint", "Cargo Bike"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "status": {
+          "type": "string",
+          "enum": ["upcoming", "completed", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "creatorId",
+        "creatorName",
+        "creatorPhoto",
+        "title",
+        "category",
+        "destination",
+        "meetingPoint",
+        "departureAt",
+        "distanceKm",
+        "maxSpots",
+        "rsvpCount",
+        "paceMode",
+        "notes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RunRsvp": {
+      "title": "RunRsvp",
+      "description": "A runner RSVP entry linking a member to an errand run.",
+      "type": "object",
+      "properties": {
+        "runId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "errandNote": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["runId", "userId", "displayName", "photoURL", "errandNote", "joinedAt"]
+    },
+    "RunTimeLog": {
+      "title": "RunTimeLog",
+      "description": "A recorded errand run completion time used to calculate category Personal Bests.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "runnerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "runnerPhoto": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "runId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Coffee & Bakery",
+            "Grocery & Market",
+            "Parcel & Mail",
+            "Essentials & Gear",
+            "Express Dash"
+          ]
+        },
+        "durationSeconds": {
+          "type": "integer"
+        },
+        "distanceKm": {
+          "type": "number"
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "runnerName",
+        "runnerPhoto",
+        "runId",
+        "title",
+        "category",
+        "durationSeconds",
+        "distanceKm",
+        "recordedAt"
+      ]
+    },
+    "ClubMeta": {
+      "title": "ClubMeta",
+      "description": "Club metadata sentinel document for idempotent starter data checks.",
+      "type": "object",
+      "properties": {
+        "seededBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "seededAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["seededBy", "seededAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Owner-only private user account document storing email."
+    },
+    "/runners/{userId}": {
+      "schema": { "$ref": "#/entities/RunnerPublic" },
+      "description": "Publicly readable runner profile without PII."
+    },
+    "/routes/{routeId}": {
+      "schema": { "$ref": "#/entities/SavedRoute" },
+      "description": "Publicly browsable library of saved club running routes."
+    },
+    "/runs/{runId}": {
+      "schema": { "$ref": "#/entities/ErrandRun" },
+      "description": "Publicly readable upcoming and completed club errand runs."
+    },
+    "/run_rsvps/{rsvpId}": {
+      "schema": { "$ref": "#/entities/RunRsvp" },
+      "description": "Publicly readable runner roster entries keyed as {runId}_{userId}."
+    },
+    "/run_times/{timeId}": {
+      "schema": { "$ref": "#/entities/RunTimeLog" },
+      "description": "Publicly readable timed errand runs powering the PB leaderboard."
+    },
+    "/club_meta/{metaId}": {
+      "schema": { "$ref": "#/entities/ClubMeta" },
+      "description": "Metadata sentinel document for starter club data."
+    }
+  }
+}

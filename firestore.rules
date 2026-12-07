@@ -1,0 +1,394 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Security Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDisplayName(name) {
+      return name is string && name.size() >= 1 && name.size() <= 80;
+    }
+
+    function isValidPhotoUrl(url) {
+      return url is string && url.size() <= 500;
+    }
+
+    function isValidCategory(category) {
+      return category in [
+        'Coffee & Bakery',
+        'Grocery & Market',
+        'Parcel & Mail',
+        'Essentials & Gear',
+        'Express Dash'
+      ];
+    }
+
+    function isValidPaceMode(mode) {
+      return mode in ['Easy Jog', 'Tempo', 'Sprint', 'Cargo Bike'];
+    }
+
+    function isValidDifficulty(difficulty) {
+      return difficulty in ['Easy', 'Moderate', 'Tempo', 'Hard'];
+    }
+
+    function isValidRunStatus(status) {
+      return status in ['upcoming', 'completed', 'cancelled'];
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && isValidDisplayName(data.displayName)
+        && isValidPhotoUrl(data.photoURL)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRunnerPublic(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'photoURL', 'preferredPace', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'preferredPace', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidDisplayName(data.displayName)
+        && isValidPhotoUrl(data.photoURL)
+        && isValidPaceMode(data.preferredPace)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedRoute(data) {
+      return data.keys().hasAll([
+          'creatorId', 'creatorName', 'creatorPhoto', 'title',
+          'distanceKm', 'difficulty', 'startLocation', 'destination',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'creatorId', 'creatorName', 'creatorPhoto', 'title',
+          'distanceKm', 'difficulty', 'startLocation', 'destination',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.creatorId)
+        && isValidDisplayName(data.creatorName)
+        && isValidPhotoUrl(data.creatorPhoto)
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 100
+        && data.distanceKm is number && data.distanceKm > 0 && data.distanceKm <= 100
+        && isValidDifficulty(data.difficulty)
+        && data.startLocation is string && data.startLocation.size() >= 2 && data.startLocation.size() <= 120
+        && data.destination is string && data.destination.size() <= 120
+        && data.notes is string && data.notes.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidErrandRun(data) {
+      return data.keys().hasAll([
+          'creatorId', 'creatorName', 'creatorPhoto', 'title', 'category',
+          'destination', 'meetingPoint', 'departureAt', 'distanceKm',
+          'maxSpots', 'rsvpCount', 'paceMode', 'notes', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'creatorId', 'creatorName', 'creatorPhoto', 'title', 'category',
+          'destination', 'meetingPoint', 'routeId', 'routeTitle', 'departureAt',
+          'distanceKm', 'maxSpots', 'rsvpCount', 'paceMode', 'notes', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.creatorId)
+        && isValidDisplayName(data.creatorName)
+        && isValidPhotoUrl(data.creatorPhoto)
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 100
+        && isValidCategory(data.category)
+        && data.destination is string && data.destination.size() >= 2 && data.destination.size() <= 120
+        && data.meetingPoint is string && data.meetingPoint.size() >= 2 && data.meetingPoint.size() <= 120
+        && (!('routeId' in data) || (data.routeId is string && data.routeId.size() <= 128 && (data.routeId == '' || isValidId(data.routeId))))
+        && (!('routeTitle' in data) || (data.routeTitle is string && data.routeTitle.size() <= 100))
+        && data.departureAt is string && data.departureAt.size() >= 10 && data.departureAt.size() <= 40
+        && data.distanceKm is number && data.distanceKm > 0 && data.distanceKm <= 100
+        && data.maxSpots is int && data.maxSpots >= 1 && data.maxSpots <= 30
+        && data.rsvpCount is int && data.rsvpCount >= 0 && data.rsvpCount <= data.maxSpots
+        && isValidPaceMode(data.paceMode)
+        && data.notes is string && data.notes.size() <= 300
+        && isValidRunStatus(data.status)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRunRsvp(data) {
+      return data.keys().hasAll(['runId', 'userId', 'displayName', 'photoURL', 'errandNote', 'joinedAt'])
+        && data.keys().hasOnly(['runId', 'userId', 'displayName', 'photoURL', 'errandNote', 'joinedAt'])
+        && isValidId(data.runId)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidDisplayName(data.displayName)
+        && isValidPhotoUrl(data.photoURL)
+        && data.errandNote is string && data.errandNote.size() <= 140
+        && data.joinedAt is timestamp;
+    }
+
+    function isValidRunTimeLog(data) {
+      return data.keys().hasAll([
+          'userId', 'runnerName', 'runnerPhoto', 'runId', 'title',
+          'category', 'durationSeconds', 'distanceKm', 'recordedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'runnerName', 'runnerPhoto', 'runId', 'title',
+          'category', 'durationSeconds', 'distanceKm', 'recordedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidDisplayName(data.runnerName)
+        && isValidPhotoUrl(data.runnerPhoto)
+        && data.runId is string && data.runId.size() <= 128
+        && (data.runId == '' || isValidId(data.runId))
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 100
+        && isValidCategory(data.category)
+        && data.durationSeconds is int && data.durationSeconds >= 10 && data.durationSeconds <= 86400
+        && data.distanceKm is number && data.distanceKm > 0 && data.distanceKm <= 100
+        && data.recordedAt is timestamp;
+    }
+
+    function isValidClubMeta(data) {
+      return data.keys().hasAll(['seededBy', 'seededAt'])
+        && data.keys().hasOnly(['seededBy', 'seededAt'])
+        && isValidId(data.seededBy)
+        && data.seededBy == request.auth.uid
+        && data.seededAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Private PII user accounts: strictly owner-only
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserPrivate(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserPrivate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'updatedAt'])
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Public runner profiles (no PII)
+    match /runners/{userId} {
+      allow get, list: if true;
+      allow create: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidRunnerPublic(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidRunnerPublic(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'preferredPace', 'updatedAt'])
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Shared Route Library (publicly browsable, no PII)
+    match /routes/{routeId} {
+      allow get, list: if true;
+
+      allow create: if isVerifiedUser()
+        && isValidId(routeId)
+        && isValidSavedRoute(incoming())
+        && incoming().creatorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(routeId)
+        && isValidSavedRoute(incoming())
+        && existing().creatorId == request.auth.uid
+        && incoming().creatorId == existing().creatorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'distanceKm', 'difficulty', 'startLocation',
+          'destination', 'notes', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(routeId)
+        && existing().creatorId == request.auth.uid;
+    }
+
+    // Upcoming and completed club errand runs (publicly browsable, no PII)
+    match /runs/{runId} {
+      allow get, list: if true;
+
+      allow create: if isVerifiedUser()
+        && isValidId(runId)
+        && isValidErrandRun(incoming())
+        && incoming().creatorId == request.auth.uid
+        && incoming().status == 'upcoming'
+        && incoming().rsvpCount == 1
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (!('routeId' in incoming()) || incoming().routeId == '' || exists(/databases/$(database)/documents/routes/$(incoming().routeId)))
+        && existsAfter(/databases/$(database)/documents/run_rsvps/$(runId + '_' + request.auth.uid));
+
+      allow update: if isVerifiedUser()
+        && isValidId(runId)
+        && isValidErrandRun(incoming())
+        && existing().status == 'upcoming'
+        && incoming().creatorId == existing().creatorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (!('routeId' in existing()) || ('routeId' in incoming() && incoming().routeId == existing().routeId))
+        && (!('routeTitle' in existing()) || ('routeTitle' in incoming() && incoming().routeTitle == existing().routeTitle))
+        && (
+          // Action 1: Creator edits run details or completes/cancels run
+          (
+            existing().creatorId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'category', 'destination', 'meetingPoint',
+              'departureAt', 'distanceKm', 'maxSpots', 'paceMode',
+              'notes', 'status', 'updatedAt'
+            ])
+            && incoming().rsvpCount == existing().rsvpCount
+          )
+          ||
+          // Action 2: Authenticated runner joins run (atomic RSVP + count increment)
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['rsvpCount', 'updatedAt'])
+            && incoming().rsvpCount == existing().rsvpCount + 1
+            && incoming().rsvpCount <= existing().maxSpots
+            && !exists(/databases/$(database)/documents/run_rsvps/$(runId + '_' + request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/run_rsvps/$(runId + '_' + request.auth.uid))
+          )
+          ||
+          // Action 3: Authenticated runner leaves run (atomic RSVP removal + count decrement)
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['rsvpCount', 'updatedAt'])
+            && incoming().rsvpCount == existing().rsvpCount - 1
+            && incoming().rsvpCount >= 0
+            && exists(/databases/$(database)/documents/run_rsvps/$(runId + '_' + request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/run_rsvps/$(runId + '_' + request.auth.uid))
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(runId)
+        && existing().creatorId == request.auth.uid
+        && (
+          existing().rsvpCount == 0
+          || (
+            existing().rsvpCount == 1
+            && exists(/databases/$(database)/documents/run_rsvps/$(runId + '_' + request.auth.uid))
+          )
+        );
+    }
+
+    // Runner roster entries keyed as {runId}_{userId}
+    match /run_rsvps/{rsvpId} {
+      allow get, list: if true;
+
+      allow create: if isVerifiedUser()
+        && isValidId(rsvpId)
+        && isValidRunRsvp(incoming())
+        && rsvpId == incoming().runId + '_' + request.auth.uid
+        && incoming().joinedAt == request.time
+        && existsAfter(/databases/$(database)/documents/runs/$(incoming().runId))
+        && (
+          (
+            exists(/databases/$(database)/documents/runs/$(incoming().runId))
+            && getAfter(/databases/$(database)/documents/runs/$(incoming().runId)).data.rsvpCount
+               == get(/databases/$(database)/documents/runs/$(incoming().runId)).data.rsvpCount + 1
+          )
+          ||
+          (
+            !exists(/databases/$(database)/documents/runs/$(incoming().runId))
+            && getAfter(/databases/$(database)/documents/runs/$(incoming().runId)).data.creatorId == request.auth.uid
+            && getAfter(/databases/$(database)/documents/runs/$(incoming().runId)).data.rsvpCount == 1
+          )
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(rsvpId)
+        && isValidRunRsvp(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['errandNote', 'displayName', 'photoURL'])
+        && incoming().runId == existing().runId
+        && incoming().userId == existing().userId
+        && incoming().joinedAt == existing().joinedAt;
+
+      allow delete: if isVerifiedUser()
+        && isValidId(rsvpId)
+        && existing().userId == request.auth.uid
+        && (
+          !existsAfter(/databases/$(database)/documents/runs/$(existing().runId))
+          || getAfter(/databases/$(database)/documents/runs/$(existing().runId)).data.rsvpCount
+             == get(/databases/$(database)/documents/runs/$(existing().runId)).data.rsvpCount - 1
+        );
+    }
+
+    // Personal Best timed errand logs (publicly browsable, no PII)
+    match /run_times/{timeId} {
+      allow get, list: if true;
+
+      allow create: if isVerifiedUser()
+        && isValidId(timeId)
+        && isValidRunTimeLog(incoming())
+        && incoming().recordedAt == request.time
+        && (incoming().runId == '' || exists(/databases/$(database)/documents/runs/$(incoming().runId)));
+
+      allow update: if false;
+
+      allow delete: if isVerifiedUser()
+        && isValidId(timeId)
+        && existing().userId == request.auth.uid;
+    }
+
+    // One-time starter data sentinel
+    match /club_meta/{metaId} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && metaId == 'seeded'
+        && isValidClubMeta(incoming())
+        && incoming().seededAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}
