@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { auth, googleProvider } from './lib/firebase';
 import {
@@ -544,6 +545,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <ClubApp />
+      <Analytics />
     </ErrorBoundary>
   );
 }
